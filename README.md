@@ -1,84 +1,42 @@
-# SemEval 2027 · Task 11 — VAKRA-Advanced
+# VAKRA-Advanced · SemEval 2027 Task 11
 
-[![Linux verification](https://github.com/krrrlww/semeval-2027-task11-vakra/actions/workflows/check.yml/badge.svg)](https://github.com/krrrlww/semeval-2027-task11-vakra/actions/workflows/check.yml)
+> What is the name of the root beer brand that has the longest history?
 
-团队实验仓库。用 IBM VAKRA 的 LangGraph ReAct、MCP 和评测器研究企业工具调用。一次命令在固定任务集上交叉比较多组模型和 Harness，支持并发、断点续跑和按组导出。当前隔离批处理覆盖 ST2 `beer_factory` 的 36 条公开任务。
+这是 ST2 的一道题。模型能看到 124 个工具。换一套 Harness，它还会选同一个工具吗？要多走几步？
 
-[赛题官网](https://sites.google.com/view/vakrasemeval2027) · [IBM 源码](https://github.com/IBM/vakra/tree/0e42cfd095692ea95248c8bd7afab963a0ba865b) · [官方部署](docs/official.md) · [实验与排障](docs/experiments.md) · [贡献指南](CONTRIBUTING.md)
+这个仓库用同一批题对比两种执行方式。**`react`** 用 IBM 的 LangGraph ReAct，**`direct`** 让模型直接选工具，按顺序执行，再把结果交回模型。批量实验目前覆盖 `beer_factory` 的 36 道公开训练题。四个赛道的完整环境见 [IBM 部署与评测](docs/official.md)。
 
-## 批量实验
+## 第一次跑
 
-首次克隆后执行 `make build`。编辑 [configs/batch.json](configs/batch.json) 切换默认模型、Harness、样本数、随机种子和并发数。配置调整无需重建镜像。
-
-```bash
-make plan                              # 预览任务 UUID 和组合数
-make batch                             # 3 条任务 × 2 种 Harness，模拟模型
-make batch ARGS="--limit 5 --workers 2 --models flash,other --harnesses react,direct"
-```
-
-设置好真实接口环境变量后，在参数里加入 `--live`。例如 `make batch ARGS="--live --models flash --harnesses react --limit 3"`。每次付费调用前可用相同参数执行 `make plan`。详见[模型配置、续跑和评测](docs/batch.md)。
-
-## 选择运行方式
-
-| 目标 | 入口 | 运行范围 |
-|---|---|---|
-| 批量对比 | `make batch` | ST2 多任务、多模型、多 Harness，默认模拟，真实调用需显式开启 |
-| 部署 IBM 完整环境 | [官方流程](docs/official.md) | ST1–ST4。官方 Runner 在宿主机，工具环境在 Docker 中。需单独下载完整支持数据 |
-| 检查代码、容器和接口 | `make verify` | ST2 单样本。官方 ReAct 与真实 SQLite 查询，模型响应由测试服务模拟，零付费调用 |
-| 验证真实模型 | `make live` | 同一条公开任务，需 OpenAI 兼容的 Chat Completions 和工具调用接口，会计费 |
-| 对预测结果评分 | [官方 Evaluator](docs/official.md#评测) | 单独准备参考轨迹和 Judge。执行成功、格式正确和评测通过分别记录 |
-
-## Linux 快速开始
-
-准备 Git、GNU Make、Python 3.11+、可用的 Docker Engine 和支持 `--wait` 与文件型 secrets 的 Compose v2 或更新版。首次构建要访问 GitHub、Hugging Face、Docker Hub 和 PyPI。无需 GPU 或 API Key。
+Linux 上需要 Git、Make、Python 3.11+ 和 Docker Compose v2。首次构建会下载镜像、依赖和这个领域的数据。
 
 ```bash
 git clone --recurse-submodules https://github.com/krrrlww/semeval-2027-task11-vakra.git
 cd semeval-2027-task11-vakra
-make verify
+make build
+make batch
 ```
 
-已有工作副本可先运行 `make init`。分步排查用 `make doctor`、`make test`、`make data`、`make build`、`make smoke`。看到 `Execution and schema checks passed` 后查看 `runs/st2-smoke-*/manifest.json`。模拟服务按预设调用工具并回显查询结果，不能用于比较模型能力。
+默认抽 3 道题，每题跑两遍，分别用 `react` 和 `direct`。这 6 次运行会查真实数据库，但模型由脚本模拟，不花 API 额度。要比较模型表现，请先[配置模型接口](docs/batch.md#配置模型接口)。
 
-### 切换到真实 API
+## 换模型、换 Harness
 
-在已经通过验证的 Linux 环境用 Bash 执行。将地址和模型 ID 换成供应商实际提供的值，URL 保留版本前缀，省略 `/chat/completions`。
+临时改实验就传参数。常用的组合写进 [configs/batch.json](configs/batch.json)，不用重建镜像。
 
 ```bash
-(
-  export VAKRA_BASE_URL='https://your-provider.example/v1'
-  export VAKRA_MODEL='your-model-id'
-  read -rsp 'Provider key: ' DEEPSEEK_API_KEY && echo
-  export DEEPSEEK_API_KEY
-  make live
-)
+# 先看两套模型、两种 Harness 会跑哪 5 道题
+make plan ARGS="--models flash,other --harnesses react,direct --limit 5"
+
+# 只用 Flash 对比两种 Harness。下面这行会调用付费 API
+make batch ARGS="--live --models flash --harnesses react,direct --limit 5 --workers 2"
 ```
 
-一次只提交一个 UUID。网关最多转发 5 次请求，每次最多 2,048 个输出 token。输入还包括工具定义和历史对话，实际费用取决于模型及缓存。CI 不配置模型密钥。
+只想复现开头那道题？把 `--limit 5` 换成 `--uuids a823e527d383-34a64fa8ab29`。
 
-## ST2 验证路径
+## 看结果
 
-```mermaid
-flowchart LR
-    H[宿主机调度] -->|单条问题 · stdin| A[Agent 容器<br/>IBM Runner + ReAct + MCP]
-    A -->|领域 REST| T[工具容器]
-    T -->|只读| D[(单领域 SQLite)]
-    A -->|Chat Completions| G[模型网关]
-    G -. 仅 live .-> P[外部模型]
-    A -->|轨迹、用量、格式校验| R[runs/]
-```
+终端会打印本次的 `runs/batch-…/` 目录。先打开 **`summary.csv`**，按 UUID 找到同一道题的两行，比较工具调用次数、耗时和 token 用量。想知道差异出在哪一步，就看对应目录里的 `run.log`。
 
-Agent 与工具容器仅加入内部网络。Agent 无宿主目录、Docker socket、数据库和真实密钥挂载。工具容器只挂载一份数据库。真实模式只有模型网关持有提供商密钥。宿主机与 Docker 管理员属于信任边界。完整官方路径使用 IBM 默认权限模型，详情见[部署说明](docs/official.md)。
+`passed` 只表示执行和格式检查通过。判断答案是否正确、是否有工具返回值支持，需要再跑 [Evaluator](docs/official.md#评测)。
 
-## 代码导航
-
-| 路径 | 职责 |
-|---|---|
-| `vakra/` | 固定提交的 IBM Git 子模块，保留官方源码、环境和 Evaluator |
-| `configs/` | 数据版本、文件摘要、UUID、MCP 配置与 Python 依赖版本 |
-| `scripts/` | 宿主机调度、数据校验及官方 Make 目标封装 |
-| `infra/`、`compose.yaml` | 镜像、角色权限、网关与仅在镜像内生效的兼容处理 |
-| `tests/`、`.github/` | 回归测试、Linux CI 与 PR 模板 |
-| `.state/`、`runs/` | 本地缓存与独立运行产物，禁止提交 |
-
-正式任务的规则和提交要求以 [SemEval FAQ](https://sites.google.com/view/vakrasemeval2027/faqs) 为准。[公开训练集](https://huggingface.co/datasets/ibm-research/VAKRA)上的开发结果不代表比赛成绩。
+[断点续跑](docs/batch.md#恢复与分析) · [容器隔离与排障](docs/experiments.md) · [Harness 源码](infra/harnesses.py) · [协作约定](CONTRIBUTING.md) · [赛题官网](https://sites.google.com/view/vakrasemeval2027)
