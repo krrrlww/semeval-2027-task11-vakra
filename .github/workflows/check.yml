@@ -27,3 +27,12 @@ jobs:
         run: make smoke
       - name: Check read-only gateway with disposable secret
         run: python3 -m tests.check_gateway
+      - name: Compare two harnesses on the same two tasks
+        run: |
+          make batch ARGS="--limit 2 --workers 2" || {
+            find runs/batch-* -name runner.log -exec tail -35 {} \;
+            exit 1
+          }
+          root=$(ls -d runs/batch-*)
+          make batch ARGS="--limit 2 --resume $root"
+          test "$(find "$root" -name 'attempt-*' -type d | wc -l)" -eq 4

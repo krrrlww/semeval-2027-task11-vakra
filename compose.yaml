@@ -44,7 +44,8 @@ services:
       OPENAI_API_KEY: internal-placeholder
       OPENAI_API_BASE: http://gateway:8080/v1
       OPENAI_BASE_URL: http://gateway:8080/v1
-      MODEL: offline-test
+      HARNESS: ${VAKRA_HARNESS:-react}
+      MODEL: ${VAKRA_MOCK_MODEL:-offline-test}
       MCP_VERIFY_CHECKSUMS: "1"
       AGENT_TIMEOUT_SECONDS: "120"
       LANGSMITH_TRACING: "false"

@@ -3,7 +3,6 @@
 import contextlib
 import json
 import os
-import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -64,7 +63,11 @@ def main():
         str(out),
     ]
     with contextlib.redirect_stdout(sys.stderr), get_usage_metadata_callback() as usage:
-        runpy.run_path("benchmark_runner.py", run_name="__main__")
+        import benchmark_runner
+        from harnesses import install
+
+        install(benchmark_runner, os.environ.get("HARNESS", "react"))
+        benchmark_runner.main()
     result = out / "beer_factory.json"
     subprocess.run(
         [sys.executable, "validate_output.py", result], check=True, stdout=sys.stderr

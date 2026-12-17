@@ -49,7 +49,7 @@ def mock(body):
         "id": "offline",
         "created": int(time.time()),
         "object": "chat.completion",
-        "model": "offline-test",
+        "model": body.get("model", "offline-test"),
         "choices": [
             {
                 "index": 0,

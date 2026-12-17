@@ -24,7 +24,7 @@ COPY vakra/benchmark_runner.py vakra/validate_output.py vakra/tool_checksums.jso
 COPY vakra/environment/*.py environment/
 COPY vakra/environment/m3/__init__.py environment/m3/
 COPY vakra/environment/m3/rest/mcp_server.py environment/m3/rest/
-COPY configs/mcp.yaml infra/agent.py infra/compat.py .
+COPY configs/mcp.yaml infra/agent.py infra/harnesses.py infra/compat.py .
 RUN python compat.py
 USER 65532:65532
 CMD ["python", "agent.py"]

@@ -1,0 +1,19 @@
+{
+  "models": {
+    "flash": {
+      "id": "deepseek-v4.1-flash-1017",
+      "base_url_env": "VAKRA_BASE_URL",
+      "key_env": "DEEPSEEK_API_KEY"
+    },
+    "other": {
+      "id_env": "OTHER_MODEL_ID",
+      "base_url_env": "OTHER_BASE_URL",
+      "key_env": "OTHER_API_KEY"
+    }
+  },
+  "select": ["flash"],
+  "harnesses": ["react", "direct"],
+  "limit": 3,
+  "workers": 2,
+  "seed": 42
+}

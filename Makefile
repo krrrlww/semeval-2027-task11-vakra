@@ -26,3 +26,9 @@ verify:
 
 official-install official-download official-build official-up official-test official-validate official-stop:
 	@bash scripts/official.sh $(@:official-%=%)
+
+.PHONY: batch plan
+batch:
+	$(PYTHON) -m scripts.batch $(ARGS)
+plan:
+	$(PYTHON) -m scripts.batch --plan $(ARGS)

@@ -42,8 +42,8 @@ def prepare():
     return select(json.loads((PUBLIC / "beer_factory.json").read_text()))
 
 
-def select(rows):
-    (row,) = [r for r in rows if r["uuid"] == SPEC["uuid"]]
+def select(rows, uuid=SPEC["uuid"]):
+    (row,) = [r for r in rows if r["uuid"] == uuid]
     if row["domain"] != SPEC["domain"] or row["num_turns"] != 1:
         raise ValueError("Unexpected task")
     (turn,) = row["dialogue"]["turns"]
@@ -126,7 +126,7 @@ def run(mode):
         execute(mode, secret_path)
 
 
-def execute(mode, secret_path):
+def execute(mode, secret_path, *, task=None, out=None, harness="react", profile=None):
     check_source()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     name = f"st2-{mode}-{stamp}-{secrets.token_hex(4)}"
@@ -142,7 +142,17 @@ def execute(mode, secret_path):
     ]
     env = os.environ.copy()
     env["VAKRA_TAG"] = image_tag()
-    env.pop("DEEPSEEK_API_KEY", None)
+    env["VAKRA_HARNESS"] = harness
+    env["VAKRA_MOCK_MODEL"] = "offline-test"
+    if profile:
+        if mode == "live":
+            env["VAKRA_MODEL"] = profile["model"]
+            env["VAKRA_BASE_URL"] = profile["url"]
+        else:
+            env["VAKRA_MOCK_MODEL"] = profile["model"]
+    for k in list(env):
+        if k.endswith("_API_KEY"):
+            env.pop(k)
     if mode == "live":
         if (
             not secret_path
@@ -165,22 +175,24 @@ def execute(mode, secret_path):
     if mode == "doctor":
         dc("config", "--quiet")
         return
-    task = prepare()
+    task = task or prepare()
     if mode == "build":
         dc("build")
         return
-    out = ROOT / "runs" / name
-    out.mkdir(parents=True, mode=0o700)
+    out = out or ROOT / "runs" / name
+    out.mkdir(parents=True, mode=0o700, exist_ok=True)
     print(f"Artifacts: {out}", flush=True)
     manifest = dict(
         SPEC,
+        uuid=task["uuid"],
+        harness=harness,
         mode=mode,
         started_utc=stamp,
         status="failed",
         project=git("rev-parse", "HEAD"),
         image_tag=env["VAKRA_TAG"],
         dirty=bool(git("status", "--porcelain")),
-        model=env.get("VAKRA_MODEL") if mode == "live" else "offline-test",
+        model=env.get("VAKRA_MODEL") if mode == "live" else env["VAKRA_MOCK_MODEL"],
         max_iterations=5,
         request_limit=5,
         evaluated=False,
@@ -222,9 +234,9 @@ def execute(mode, secret_path):
                 timeout=240,
             )
         files = json.loads(proc.stdout)
-        verify(files, task, mode == "smoke")
         for path in ARTIFACTS:
             (out / path).write_text(files[path])
+        verify(files, task, mode == "smoke")
         manifest["status"] = "passed"
         print("Execution and schema checks passed. No judge score.")
     finally:
