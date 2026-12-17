@@ -8,6 +8,8 @@ help:
 	  'test         Run offline unit tests without Docker' \
 	  'data         Fetch and verify public ST2 input and database' \
 	  'build        Build the isolated ST2 images' \
+	  'plan         Preview the task x model x harness matrix' \
+	  'batch        Run the matrix, mock by default; pass ARGS="--live" to bill' \
 	  'smoke        Run one task with a mock model (no provider call)' \
 	  'live         Run one task with a real provider (billable)' \
 	  'verify       Check and build, then run the offline smoke test' \

@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import fcntl
 import hashlib
 import json
 import os
@@ -138,7 +139,7 @@ def case(root, mode, profile, alias, harness, task):
     return info
 
 
-def summarize(root, records):
+def summarize(root, records, plan):
     records = sorted(records, key=lambda r: (r["profile"], r["harness"], r["uuid"]))
     with (root / "summary.csv").open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(records[0]))
@@ -157,6 +158,10 @@ def summarize(root, records):
                 root / alias / harness / r["uuid"] / r["attempt"] / "beer_factory.json"
             )
             predictions.extend(json.loads(path.read_text()))
+        save(
+            root / alias / harness / "manifest.json",
+            dict(plan, profile=alias, harness=harness, evaluated=False),
+        )
         save(root / alias / harness / "beer_factory.json", predictions)
         stats[f"{alias}/{harness}"] = dict(
             passed=len(good),
@@ -236,19 +241,30 @@ def main(argv=None):
         root.mkdir(parents=True)
         save(root / "plan.json", plan)
     print(f"Batch: {root}", flush=True)
+    with (root / ".batch.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return dispatch(root, mode, selected, jobs, workers, plan)
+
+
+def dispatch(root, mode, selected, jobs, workers, plan):
     results = []
     with ThreadPoolExecutor(max_workers=workers) as pool:
         pending = [
             pool.submit(case, root, mode, selected[m], m, h, t) for t, m, h in jobs
         ]
-        for future in as_completed(pending):
-            row = future.result()
-            results.append(row)
-            print(
-                f"[{len(results)}/{len(jobs)}] {row['profile']}/{row['harness']} {row['uuid']} {row['status']} {row['error']}",
-                flush=True,
-            )
-    return summarize(root, results)
+        try:
+            for future in as_completed(pending):
+                row = future.result()
+                results.append(row)
+                print(
+                    f"[{len(results)}/{len(jobs)}] {row['profile']}/{row['harness']} {row['uuid']} {row['status']} {row['error']}",
+                    flush=True,
+                )
+        except BaseException:
+            for job in pending:
+                job.cancel()
+            raise
+    return summarize(root, results, plan)
 
 
 if __name__ == "__main__":
