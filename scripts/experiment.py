@@ -90,7 +90,7 @@ def image_tag():
         "infra/*.py",
         "configs/*.yaml",
         "configs/*.txt",
-        ".dockerignore",
+        "infra/Dockerfile.dockerignore",
     ):
         for path in sorted(ROOT.glob(name)):
             fingerprint.update(path.name.encode())
