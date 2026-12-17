@@ -1,0 +1,24 @@
+experiment:
+  name: baseline
+  seed: 42
+
+dataset:
+  split: train
+  revision: 563d9cd0ab9de07bea48e38d590e1f5a1c200c53
+  subtasks: [1, 2, 3, 4]
+  domains: {}                 # 例：{2: [address, airline]}，未指定的赛道使用全部领域
+  samples_per_subtask: 1      # 也可分赛道设置，如 {1: 2, 2: 3, 3: 2, 4: 1}
+
+models: [flash]               # 每个别名使用 .env 中同名前缀
+harnesses: [react]
+
+runtime:
+  concurrency: 2
+  max_iterations: 10
+  max_model_calls: 10         # 每个任务的模型请求上限
+  timeout: 300                # 每个任务的总超时（秒）
+
+evaluation:
+  backend: groq               # groq 或 rits
+  concurrency: 1              # 同时评测的赛道数；IBM 本地评测器在赛道内串行执行
+  policy_judge: null          # 官方 policy_judge.py 路径

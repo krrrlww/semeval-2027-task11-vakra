@@ -1,38 +1,21 @@
-name: Verify VAKRA
+name: Offline checks
 on: [push, pull_request]
 permissions:
   contents: read
-concurrency:
-  group: verify-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  linux:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           submodules: recursive
           persist-credentials: false
-      - name: Validate upstream and configuration
-        run: |
-          make doctor
-          bash -n scripts/official.sh
-          docker compose -f vakra/docker-compose.yml config --quiet
-      - name: Unit tests
-        run: make test
-      - name: Build CPU images
-        run: make build
-      - name: Check one task without provider credentials
-        run: make smoke
-      - name: Check read-only gateway with disposable secret
-        run: python3 -m tests.check_gateway
-      - name: Compare two model profiles and two harnesses on two tasks
-        run: |
-          make batch ARGS="--models flash,other --limit 2 --workers 2" || {
-            find runs/batch-* -name runner.log -exec tail -35 {} \;
-            exit 1
-          }
-          root=$(ls -d runs/batch-*)
-          make batch ARGS="--models flash,other --limit 2 --resume $root"
-          test "$(find "$root" -name 'attempt-*' -type d | wc -l)" -eq 8
+      - run: |
+          bash -n scripts/setup.sh
+          docker compose -f vakra/docker-compose.yml config -q
+          python3 -m pip install uv
+          uv venv --python 3.12
+          uv pip install --torch-backend cpu -r pyproject.toml -e './vakra[init]' -r vakra/requirements_benchmark.txt
+          uv pip check
+          .venv/bin/python -m unittest discover -s tests -v

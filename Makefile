@@ -1,36 +1,22 @@
-PYTHON ?= python3
 .DEFAULT_GOAL := help
+export PYTHONPATH := $(CURDIR):$(CURDIR)/vakra
+export PYTHONDONTWRITEBYTECODE := 1
+export CUDA_VISIBLE_DEVICES :=
+export MCP_VERIFY_CHECKSUMS := 1
+export RUN
+API ?= 1
+export API
+PY := .venv/bin/python
 
-.PHONY: help init doctor data build smoke live test verify official-install official-download official-build official-up official-test official-validate official-stop
+.PHONY: help setup check run eval
 help:
-	@printf '%s\n' 'init         Initialize the pinned IBM submodule' \
-	  'doctor       Check Docker, Compose and the upstream checkout' \
-	  'test         Run offline unit tests without Docker' \
-	  'data         Fetch and verify public ST2 input and database' \
-	  'build        Build the isolated ST2 images' \
-	  'plan         Preview the task x model x harness matrix' \
-	  'batch        Run the matrix, mock by default; pass ARGS="--live" to bill' \
-	  'smoke        Run one task with a mock model (no provider call)' \
-	  'live         Run one task with a real provider (billable)' \
-	  'verify       Check and build, then run the offline smoke test' \
-	  'official-*   Full IBM environment; see docs/official.md before use'
-init:
-	git submodule update --init --recursive
-doctor data build smoke live:
-	$(PYTHON) scripts/experiment.py $@
-test:
-	$(PYTHON) -m unittest discover -s tests -v
-verify:
-	$(MAKE) doctor
-	$(MAKE) test
-	$(MAKE) build
-	$(MAKE) smoke
-
-official-install official-download official-build official-up official-test official-validate official-stop:
-	@bash scripts/official.sh $(@:official-%=%)
-
-.PHONY: batch plan
-batch:
-	$(PYTHON) -m scripts.batch $(ARGS)
-plan:
-	$(PYTHON) -m scripts.batch --plan $(ARGS)
+	@printf '%s\n' 'make setup' 'make check [API=0]' 'make run [RUN=runs/...]' 'make eval RUN=runs/...'
+setup:
+	bash scripts/setup.sh
+check:
+	$(PY) -m scripts.check
+run:
+	$(PY) -m scripts.run
+eval:
+	@test -n "$$RUN" || { echo "make eval RUN=runs/<experiment>"; exit 2; }
+	$(PY) -m scripts.evaluate
