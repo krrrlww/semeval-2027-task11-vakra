@@ -1,6 +1,6 @@
 # IBM 官方环境与评测
 
-以子模块中的 [setup.md](../vakra/setup.md)、[Makefile](../vakra/Makefile) 和 [评测说明](../vakra/evaluator/README.md) 为准。正式实验前记录当前提交与数据版本。ST1 组合数据操作，ST2 选择业务 API，ST3 跨调用传递实体，ST4 结合多轮历史和工具策略进行多源推理。
+以子模块中的 [setup.md](https://github.com/IBM/vakra/blob/0e42cfd095692ea95248c8bd7afab963a0ba865b/setup.md)、[Makefile](https://github.com/IBM/vakra/blob/0e42cfd095692ea95248c8bd7afab963a0ba865b/Makefile) 和 [评测说明](https://github.com/IBM/vakra/blob/0e42cfd095692ea95248c8bd7afab963a0ba865b/evaluator/README.md) 为准。正式实验前记录当前提交与数据版本。ST1 组合数据操作，ST2 选择业务 API，ST3 跨调用传递实体，ST4 结合多轮历史和工具策略进行多源推理。
 
 ## 部署
 
@@ -71,4 +71,4 @@ python "$ROOT/scripts/pair.py" "$RUN" "$CAPABILITY_2_DIR/output/beer_factory.jso
 )
 ```
 
-核对 [Judge 配置](../vakra/evaluator/judge.py) 的后端和模型，示例按官方 Groq 接口使用独立凭据。Evaluator 重放轨迹并检查答案正确性和工具依据。检查未匹配项、异常和 Judge 失败。ST4 策略检查需官方提供额外文件，缺失时标注评测不完整。禁止将 mock、仅通过 schema 的结果或部分评测称作官方成绩。
+核对 [Judge 配置](https://github.com/IBM/vakra/blob/0e42cfd095692ea95248c8bd7afab963a0ba865b/evaluator/judge.py) 的后端和模型，示例按官方 Groq 接口使用独立凭据。Evaluator 重放轨迹并检查答案正确性和工具依据。检查未匹配项、异常和 Judge 失败。ST4 策略检查需官方提供额外文件，缺失时标注评测不完整。禁止将 mock、仅通过 schema 的结果或部分评测称作官方成绩。

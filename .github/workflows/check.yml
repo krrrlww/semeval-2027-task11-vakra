@@ -25,3 +25,5 @@ jobs:
         run: make build
       - name: Check one task without provider credentials
         run: make smoke
+      - name: Check read-only gateway with disposable secret
+        run: python3 -m tests.check_gateway

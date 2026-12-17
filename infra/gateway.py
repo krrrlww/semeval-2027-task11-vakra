@@ -1,4 +1,5 @@
 """One-run Chat Completions endpoint. No client-controlled upstream URLs."""
+
 import json
 import os
 import ssl
@@ -13,9 +14,17 @@ REQUEST_LIMIT = 5
 
 def target(url):
     parsed = urlsplit(url)
-    if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
-            or parsed.query or parsed.fragment or parsed.path.endswith("/chat/completions")):
-        raise ValueError("Use an HTTPS API base URL without credentials, query or endpoint")
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.query
+        or parsed.fragment
+        or parsed.path.endswith("/chat/completions")
+    ):
+        raise ValueError(
+            "Use an HTTPS API base URL without credentials, query or endpoint"
+        )
     return parsed
 
 
@@ -29,24 +38,52 @@ def mock(body):
         name = "get_first_brewed_brand"
         if name not in {tool["function"]["name"] for tool in body["tools"]}:
             raise ValueError("Missing exercise tool")
-        message["tool_calls"] = [{"type": "function", "id": "offline-1",
-                                  "function": {"name": name, "arguments": "{}"}}]
-    return {"id": "offline", "created": int(time.time()), "object": "chat.completion",
-            "model": "offline-test", "choices": [{"index": 0, "message": message,
-            "finish_reason": "tool_calls" if "tool_calls" in message else "stop"}]}
+        message["tool_calls"] = [
+            {
+                "type": "function",
+                "id": "offline-1",
+                "function": {"name": name, "arguments": "{}"},
+            }
+        ]
+    return {
+        "id": "offline",
+        "created": int(time.time()),
+        "object": "chat.completion",
+        "model": "offline-test",
+        "choices": [
+            {
+                "index": 0,
+                "message": message,
+                "finish_reason": "tool_calls" if "tool_calls" in message else "stop",
+            }
+        ],
+    }
 
 
 def forward(body):
-    if body.get("model") != os.environ["MODEL"] or body.get("stream") or body.get("n", 1) != 1:
+    if (
+        body.get("model") != os.environ["MODEL"]
+        or body.get("stream")
+        or body.get("n", 1) != 1
+    ):
         raise ValueError("Unexpected request")
     dest = target(os.environ["BASE_URL"])
-    payload = {k: body[k] for k in ("model", "messages", "temperature", "tools", "tool_choice")
-               if k in body}
+    payload = {
+        k: body[k]
+        for k in ("model", "messages", "temperature", "tools", "tool_choice")
+        if k in body
+    }
     payload["max_tokens"] = 2048
-    conn = HTTPSConnection(dest.hostname, dest.port, timeout=60, context=ssl.create_default_context())
+    conn = HTTPSConnection(
+        dest.hostname, dest.port, timeout=60, context=ssl.create_default_context()
+    )
     try:
-        conn.request("POST", dest.path.rstrip("/") + "/chat/completions", json.dumps(payload),
-                     {"Authorization": "Bearer " + KEY, "Content-Type": "application/json"})
+        conn.request(
+            "POST",
+            dest.path.rstrip("/") + "/chat/completions",
+            json.dumps(payload),
+            {"Authorization": "Bearer " + KEY, "Content-Type": "application/json"},
+        )
         response = conn.getresponse()
         if response.status != 200:
             print("Provider HTTP", response.status)
@@ -88,7 +125,9 @@ class Handler(BaseHTTPRequestHandler):
             result = forward(body) if LIVE else mock(body)
         except Exception as exc:
             print("Gateway error:", type(exc).__name__)
-            return self.send_json(400, {"error": "Request failed; inspect gateway status"})
+            return self.send_json(
+                400, {"error": "Request failed; inspect gateway status"}
+            )
         self.send_json(200, result)
 
 

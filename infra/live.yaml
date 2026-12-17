@@ -13,4 +13,4 @@ networks:
   egress: {}
 secrets:
   provider_key:
-    environment: DEEPSEEK_API_KEY
+    file: ${VAKRA_KEY_FILE:?Missing temporary key file}

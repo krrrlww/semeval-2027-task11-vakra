@@ -17,7 +17,7 @@
 
 ## Linux 快速开始
 
-准备 Git、GNU Make、Python 3.11+、可用的 Docker Engine 和支持 `--wait` 与环境变量 secrets 的 Compose v2 或更新版。首次构建要访问 GitHub、Hugging Face、Docker Hub 和 PyPI。无需 GPU 或 API Key。
+准备 Git、GNU Make、Python 3.11+、可用的 Docker Engine 和支持 `--wait` 与文件型 secrets 的 Compose v2 或更新版。首次构建要访问 GitHub、Hugging Face、Docker Hub 和 PyPI。无需 GPU 或 API Key。
 
 ```bash
 git clone --recurse-submodules https://github.com/krrrlww/semeval-2027-task11-vakra.git
