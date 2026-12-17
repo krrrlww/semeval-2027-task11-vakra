@@ -1,0 +1,16 @@
+services:
+  gateway:
+    environment:
+      MODE: live
+      BASE_URL: ${VAKRA_BASE_URL:?Set VAKRA_BASE_URL}
+      MODEL: ${VAKRA_MODEL:?Set VAKRA_MODEL}
+    networks: [egress]
+    secrets: [provider_key]
+  agent:
+    environment:
+      MODEL: ${VAKRA_MODEL:?Set VAKRA_MODEL}
+networks:
+  egress: {}
+secrets:
+  provider_key:
+    environment: DEEPSEEK_API_KEY

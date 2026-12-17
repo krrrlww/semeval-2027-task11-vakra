@@ -1,0 +1,27 @@
+name: Verify VAKRA
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Validate upstream and configuration
+        run: |
+          make doctor
+          bash -n scripts/official.sh
+          docker compose -f vakra/docker-compose.yml config --quiet
+      - name: Unit tests
+        run: make test
+      - name: Build CPU images
+        run: make build
+      - name: Check one task without provider credentials
+        run: make smoke

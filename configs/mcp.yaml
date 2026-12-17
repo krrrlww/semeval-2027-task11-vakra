@@ -1,0 +1,5 @@
+tasks:
+  2:
+    mode: stdio
+    command: python
+    args: ["-m", "environment.m3.rest.mcp_server"]

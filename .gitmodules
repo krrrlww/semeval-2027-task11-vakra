@@ -1,0 +1,3 @@
+[submodule "vakra"]
+	path = vakra
+	url = https://github.com/IBM/vakra.git

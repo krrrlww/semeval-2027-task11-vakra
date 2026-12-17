@@ -1,0 +1,16 @@
+**
+!infra/Dockerfile
+!infra/*.py
+!configs/requirements-st2.txt
+!configs/mcp.yaml
+!vakra/agents/**/*.py
+!vakra/benchmark/*.py
+!vakra/benchmark_runner.py
+!vakra/validate_output.py
+!vakra/tool_checksums.json
+!vakra/environment/__init__.py
+!vakra/environment/mcp_logging.py
+!vakra/environment/tool_checksums.py
+!vakra/environment/m3/__init__.py
+!vakra/environment/m3/rest/mcp_server.py
+!vakra/environment/m3/rest/server/beer_factory.py
